@@ -13,6 +13,7 @@ export wrapper.CursorShape
 export wrapper.IconImage
 export wrapper.IconImageObj
 export wrapper.Key
+export wrapper.JoystickHat
 export wrapper.KeyAction
 export wrapper.ModifierKey
 export wrapper.MouseButton
@@ -533,24 +534,30 @@ iterator joystickAxes*(joy: int): float =
     yield axes[i]
 
 
-iterator getJoystickButtons*(joy: int): cstring =
+iterator getJoystickButtons*(joy: int): bool =
   var count: int32
   var buttonPtr = wrapper.getJoystickButtons(joy.int32, count.addr)
   fail(iff = count <= 0)
-  var buttons = cast[ptr UncheckedArray[cstring]](buttonPtr)
+  var buttons = cast[ptr UncheckedArray[uint8]](buttonPtr)
 
   for i in 0..<count:
-    yield buttons[i]
+    yield buttons[i].bool
 
 
-iterator joystickHats*(joy: int): cstring =
+# Yields the pressed directions of each hat, e.g. `{jhRight, jhUp}` for the
+# upper right diagonal, and `{}` if it's centred.
+iterator joystickHats*(joy: int): set[JoystickHat] =
   var count: int32
   var hatPtr = wrapper.getJoystickHats(joy.int32, count.addr)
   fail(iff = count <= 0)
-  var hats = cast[ptr UncheckedArray[cstring]](hatPtr)
+  var hats = cast[ptr UncheckedArray[uint8]](hatPtr)
 
   for i in 0..<count:
-    yield hats[i]
+    var directions: set[JoystickHat]
+    for d in [jhUp, jhRight, jhDown, jhLeft]:
+      if (hats[i].int and d.int) != 0:
+        directions.incl(d)
+    yield directions
 
 
 proc joystickName*(joy: int): cstring =
