@@ -272,6 +272,9 @@ proc getPlatform*: PlatformHint =
 proc platformSupported*(platform: PlatformHint): bool =
   wrapper.platformSupported(platform.int32).bool
 
+proc getHandle*(m: Monitor): MonitorHandle =
+  m.handle
+
 proc newMonitor*(handle: MonitorHandle): Monitor =
   result.handle = handle
 

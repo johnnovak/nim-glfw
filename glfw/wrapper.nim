@@ -7,11 +7,11 @@ when defined(glfwJustCdecl):
 
 elif not defined(glfwStaticLib): # dynamic linking
   when defined(windows):
-    const GlfwDll = "glfw3.dll"
+    const GlfwDll* = "glfw3.dll"
   elif defined(macosx):
-    const GlfwDll = "libglfw3.dylib"
+    const GlfwDll* = "libglfw3.dylib"
   else:
-    const GlfwDll = "libglfw.so.3"
+    const GlfwDll* = "libglfw.so.3"
   {.pragma: glfwImport, dynlib: GlfwDll.}
 
 else: # static linking
