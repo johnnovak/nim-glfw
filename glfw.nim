@@ -724,9 +724,6 @@ proc setHints(c: SomeOpenglWindowConfigType) =
     when k == "focused":
       h(wrapper.hFocused, v)
 
-    elif k == "iconified":
-      h(wrapper.hIconified, v)
-
     elif k == "resizable":
       h(wrapper.hResizable, v)
 
@@ -750,9 +747,6 @@ proc setHints(c: SomeOpenglWindowConfigType) =
 
     elif k == "transparentFramebuffer":
       h(wrapper.hTransparentFramebuffer, v)
-
-    elif k == "hovered":
-      h(wrapper.hHovered, v)
 
     elif k == "focusOnShow":
       h(wrapper.hFocusOnShow, v)
@@ -810,7 +804,6 @@ proc setHints(c: SomeOpenglWindowConfigType) =
     elif k == "version":
       h(wrapper.hContextVersionMajor, v.major)
       h(wrapper.hContextVersionMinor, v.minor)
-      h(wrapper.hContextRevision,     v.revision)
 
     elif k == "contextRobustness":
       h(wrapper.hContextRobustness, v)
@@ -839,8 +832,10 @@ proc setHints(c: SomeOpenglWindowConfigType) =
     elif k == "scaleFramebuffer":
       h(wrapper.hScaleFramebuffer, v)
 
+    # `iconified` is applied after creating the window. `hovered` is a
+    # read-only attribute, GLFW rejects it as a hint.
     elif k in ["size", "title", "fullscreenMonitor", "shareResourcesWith",
-        "makeContextCurrent"]:
+        "makeContextCurrent", "iconified", "hovered"]:
       discard
     else:
       {.fatal: "unhandled field: " & k.}
@@ -986,6 +981,9 @@ proc newWindow*(c = DefaultOpenglWindowConfig): Window =
     if get(dropCb):
       cb(win, initPathDropInfo(paths, count))
   discard wrapper.setDropCallback(result, dropCb)
+
+  if c.iconified:
+    result.iconify()
 
 proc swapBuffers*(w: Window) =
   wrapper.swapBuffers(w)
