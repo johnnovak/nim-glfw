@@ -487,7 +487,6 @@ defInputMode(stickyMouseButtons, wrapper.StickyMouseButtons, bool)
 defInputMode(cursorMode,         wrapper.CursorModeConst, wrapper.CursorMode)
 defInputMode(lockKeyMods,        wrapper.LockKeyMods,     bool)
 defInputMode(rawMouseMotion,     wrapper.RawMouseMotion,  bool)
-defInputMode(anyPosition,        wrapper.AnyPosition,     bool)
 
 proc monitor*(w: Window): Monitor =
   newMonitor(wrapper.getWindowMonitor(w))
@@ -575,6 +574,10 @@ proc revision*(ver: OpenglVersion|OpenglEsVersion): int =
 type
   OpenglWindowConfig* = object
     size*:                   tuple[w, h: int32]
+
+    # Initial position; `none` lets the window manager decide
+    positionX*, positionY*:  Option[int32]
+
     title*:                  string
     fullscreenMonitor*:      Monitor
     shareResourcesWith*:     Window
@@ -723,6 +726,12 @@ proc setHints(c: SomeOpenglWindowConfigType) =
   for k, v in c.fieldPairs:
     when k == "focused":
       h(wrapper.hFocused, v)
+
+    elif k == "positionX":
+      h(wrapper.hPositionX, v.get(wrapper.AnyPosition))
+
+    elif k == "positionY":
+      h(wrapper.hPositionY, v.get(wrapper.AnyPosition))
 
     elif k == "resizable":
       h(wrapper.hResizable, v)
