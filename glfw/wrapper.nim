@@ -284,7 +284,7 @@ const
 type
   GamepadAxis* {.size: int32.sizeof.} = enum
     gaLeftX        = (0, "left x")
-    gaLeftY        = (1, "lefy y")
+    gaLeftY        = (1, "left y")
     gaRightX       = (2, "right x")
     gaRightY       = (3, "right y")
     gaLeftTrigger  = (4, "left trigger")
@@ -299,8 +299,8 @@ type
     joystick5  = (4, "joystick 4")
     joystick6  = (5, "joystick 5")
     joystick7  = (6, "joystick 6")
-    joystick8  = (7, "joystick 6")
-    joystick9  = (8, "joystick 7")
+    joystick8  = (7, "joystick 7")
+    joystick9  = (8, "joystick 8")
     joystick10 = (9, "joystick 9")
     joystick11 = (10, "joystick 10")
     joystick12 = (11, "joystick 11")
