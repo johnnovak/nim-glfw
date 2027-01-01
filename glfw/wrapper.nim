@@ -21,9 +21,7 @@ else: # static linking
   const SrcDir = BaseDir / "src"
 
   when defined(windows):
-    import std/strformat
-
-    {.passC: fmt"-D_GLFW_WIN32 -I {BaseDir}/deps/mingw", passL: "-lopengl32 -lgdi32",
+    {.passC: "-D_GLFW_WIN32", passL: "-lopengl32 -lgdi32",
       compile: SrcDir / "win32_init.c",
       compile: SrcDir / "win32_joystick.c",
       compile: SrcDir / "win32_module.c",
@@ -37,12 +35,13 @@ else: # static linking
 
   elif defined(macosx):
     {.passC: "-D_GLFW_COCOA",
-      passL: "-framework Cocoa -framework OpenGL -framework IOKit -framework CoreVideo",
+      passL: "-framework Cocoa -framework OpenGL -framework IOKit " &
+             "-framework CoreVideo -framework QuartzCore",
       compile: SrcDir / "cocoa_init.m",
       compile: SrcDir / "cocoa_joystick.m",
       compile: SrcDir / "cocoa_monitor.m",
       compile: SrcDir / "cocoa_window.m",
-      compile: SrcDir / "cocoa_time.c",
+      compile: SrcDir / "macos_time.c",
       compile: SrcDir / "posix_module.c",
       compile: SrcDir / "posix_thread.c",
       compile: SrcDir / "nsgl_context.m",
