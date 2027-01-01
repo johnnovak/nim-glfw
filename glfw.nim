@@ -298,7 +298,7 @@ type
     bits*: tuple[r,g,b: int]
     refreshRate*: int
 
-converter toVideoMode(vm: wrapper.VideoMode): VideoMode =
+converter toVideoMode(vm: wrapper.VideoModeObj): VideoMode =
   VideoMode(
     size:        (vm.width.int, vm.height.int),
     bits:        (vm.redBits.int, vm.greenBits.int, vm.blueBits.int),
@@ -310,12 +310,12 @@ iterator videoModes*(m: Monitor): VideoMode =
   var modesPtr = wrapper.getVideoModes(m, count.addr).failIf(nil)
 
   if count >= 0:
-    var modes = cast[ptr UncheckedArray[wrapper.VideoMode]](modesPtr)
+    var modes = cast[ptr UncheckedArray[wrapper.VideoModeObj]](modesPtr)
     for i in 0..<count:
-      yield cast[VideoMode](modes[i])
+      yield modes[i].toVideoMode
 
 proc videoMode*(m: Monitor): VideoMode =
-  cast[VideoMode](wrapper.getVideoMode(m).failIf(nil))
+  wrapper.getVideoMode(m).failIf(nil)[].toVideoMode
 
 proc `gamma=`*(m: Monitor, gamma: float32) =
   wrapper.setGamma(m, gamma.cfloat)
