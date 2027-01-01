@@ -465,13 +465,15 @@ type
     cmCaptured = 0x00034004
 
 const
-  CursorModeConst*    = 0x00033001'i32 # XXX
-  StickyKeys*         = 0x00033002'i32
-  StickyMouseButtons* = 0x00033003'i32
-  LockKeyMods*        = 0x00033004'i32
-  RawMouseMotion*     = 0x00033005'i32
-  AnyPosition*        = 0x80000000'i32
-  DontCare*           = -1
+  CursorModeConst*       = 0x00033001'i32 # XXX
+  StickyKeys*            = 0x00033002'i32
+  StickyMouseButtons*    = 0x00033003'i32
+  LockKeyMods*           = 0x00033004'i32
+  RawMouseMotion*        = 0x00033005'i32
+  UnlimitedMouseButtons* = 0x00033006'i32
+
+  AnyPosition* = 0x80000000'i32
+  DontCare*    = -1
 
 type
   CursorShape* {.size: int32.sizeof.} = enum

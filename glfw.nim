@@ -70,6 +70,7 @@ type
     windowContentScaleCb*: WindowContentScaleCb
     framebufferSizeCb*:    FramebufferSizeCb
     mouseButtonCb*:        MouseButtonCb
+    mouseButtonRawCb*:     MouseButtonRawCb
     cursorPositionCb*:     CursorPositionCb
     cursorEnterCb*:        CursorEnterCb
     scrollCb*:             ScrollCb
@@ -97,6 +98,11 @@ type
 
   MouseButtonCb* = proc(window: Window, button: MouseButton, pressed: bool,
                         modKeys: set[ModifierKey]) {.closure.}
+
+  # Gets every button as a zero-based index, including the ones above 8 when
+  # `unlimitedMouseButtons` is on. `MouseButtonCb` only gets the first 8.
+  MouseButtonRawCb* = proc(window: Window, button: int, pressed: bool,
+                           modKeys: set[ModifierKey]) {.closure.}
 
   CursorPositionCb* = proc(window: Window,
                            pos: tuple[x,y: float64]) {.closure.}
@@ -488,6 +494,8 @@ defInputMode(stickyMouseButtons, wrapper.StickyMouseButtons, bool)
 defInputMode(cursorMode,         wrapper.CursorModeConst, wrapper.CursorMode)
 defInputMode(lockKeyMods,        wrapper.LockKeyMods,     bool)
 defInputMode(rawMouseMotion,     wrapper.RawMouseMotion,  bool)
+
+defInputMode(unlimitedMouseButtons, wrapper.UnlimitedMouseButtons, bool)
 
 proc monitor*(w: Window): Monitor =
   newMonitor(wrapper.getWindowMonitor(w))
@@ -940,6 +948,11 @@ proc setCallbacks(window: Window) =
     if button in MouseButton.low.int32..MouseButton.high.int32:
       if get(mouseButtonCb):
         cb(win, MouseButton(button), pressed.bool, initModifierKeySet(modKeys))
+
+    let win = gWindowTable.getOrDefault(handle)
+    if not win.isNil and not win.mouseButtonRawCb.isNil:
+      win.mouseButtonRawCb(win, button.int, pressed.bool,
+                           initModifierKeySet(modKeys))
   discard wrapper.setMouseButtonCallback(window, mouseButtonCb)
 
   cursorPositionCb = proc(handle: WindowHandle, x, y: cdouble) {.cdecl.} =
