@@ -1037,7 +1037,9 @@ proc timerFrequency*: uint64 =
   wrapper.getTimerFrequency()
 
 proc `icons=`*(w: Window, images: openArray[wrapper.IconImageObj]) =
-  wrapper.setWindowIcon(w, images.len.int32, images[0].unsafeAddr)
+  # An empty array restores the default icon
+  let p = if images.len > 0: images[0].unsafeAddr else: nil
+  wrapper.setWindowIcon(w, images.len.int32, p)
 
 proc keyName*(key: Key): cstring =
   wrapper.getKeyName(key.int32, 0)
