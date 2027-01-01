@@ -18,6 +18,7 @@ export wrapper.KeyAction
 export wrapper.ModifierKey
 export wrapper.MouseButton
 export wrapper.OpenglProfile
+export wrapper.PlatformHint
 export wrapper.createCursor
 export wrapper.createStandardCursor
 export wrapper.destroyCursor
@@ -260,6 +261,13 @@ proc initialize* =
 proc terminate* =
   wrapper.terminate()
   hasInitialized = false
+
+proc getPlatform*: PlatformHint =
+  wrapper.getPlatform().failIf(0).PlatformHint
+
+# Can be called before `initialize`
+proc platformSupported*(platform: PlatformHint): bool =
+  wrapper.platformSupported(platform.int32).bool
 
 proc newMonitor*(handle: MonitorHandle): Monitor =
   result.handle = handle

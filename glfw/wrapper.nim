@@ -580,8 +580,8 @@ macro generateProcs() =
     proc getError*(description: cstringArray): int32
     proc setErrorCallback*(cbfun: Errorfun): Errorfun
 
-    # TODO int glfwGetPlatform(void);
-    # TODO int glfwPlatformSupported(int platform);
+    proc getPlatform*(): int32
+    proc platformSupported*(platform: int32): int32
 
     # ------------------------------------------------------------------------
     # Monitor handling
