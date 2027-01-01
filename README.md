@@ -12,8 +12,8 @@ or even better yet, give a shot at implementing it yourself and raise a PR!
 ## Versioning
 
 Versioning follows the `x.y.z.w` scheme, where `x.y.z` corresponds to the GLFW
-version being wrapped (e.g. `3.4.0`) and `w` to the patch version of the Nim
-wrapper (e.g.  `3.4.0.2`).
+version being wrapped (e.g. `3.5.1`) and `w` to the patch version of the Nim
+wrapper (e.g.  `3.5.1.2`).
 
 ## Installation
 
