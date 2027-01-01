@@ -329,8 +329,8 @@ const
 
 type
   GamepadState* = object
-    buttons: array[15, uint8]
-    axes:    array[6, cfloat]
+    buttons*: array[15, uint8]
+    axes*:    array[6, cfloat]
 
 const
   Iconified* = 0x00020002
