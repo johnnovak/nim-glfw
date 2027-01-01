@@ -30,6 +30,18 @@ Most programs should compile without changes. Check these points:
     in the window config.
   - `openglVersion` is gone from `OpenglEsWindowConfig`. Use `version`.
 
+- If you use `glfw/wrapper` directly:
+  - Some callback types now use enums instead of `int32`, so you need to change
+    the signature of your callbacks:
+    - `Keyfun`: the key is a `Key` and the action is a `KeyAction`.
+    - `Mousebuttonfun`: the action is a `KeyAction`. The button is still an
+      `int32`, as it can be above 8.
+    - `Monitorfun`: the event is a `MonitorConnection`.
+    - `Joystickfun`: the joystick is a `Joystick` and the event is a
+      `MonitorConnection`.
+  - `getMonitors` returns `ptr Monitor` (the first item of an array) instead of
+    `Monitor`. Casting the result still works.
+
 - GLFW 3.5 no longer supports Windows XP and Vista, OS X 10.10 and older, and
   the original MinGW. MinGW-w64 still works.
 
@@ -57,6 +69,12 @@ Most programs should compile without changes. Check these points:
 - The fields of `GamepadState` were not accessible.
 - `setJoystickUserPointer` had the wrong argument type.
 - Some joystick and gamepad axis names were wrong.
+- The callback set with `setJoystickCb` always got `connected = true`, even when
+  a joystick was disconnected.
+- The procs in `glfw/wrapper` now accept the matching enums directly, so
+  `initHint(ihJoystickHatButtons, 0)` or `getKey(window, keyA)` no longer needs
+  an explicit conversion. Passing raw `int32` values still works.
+  ([#14](https://github.com/johnnovak/nim-glfw/issues/14))
 - Fixed a compilation error with Nim 2.2.12 and later (thanks to
   [dinau](https://github.com/dinau)).
 

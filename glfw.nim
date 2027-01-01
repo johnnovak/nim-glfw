@@ -237,18 +237,14 @@ proc setMonitorCb*(cb: MonitorCb) =
 proc setJoystickCb*(cb: JoystickCb) =
   gJoystickCb = cb
 
-proc internalMonitorCb(handle: MonitorHandle, connection: int32) {.cdecl.} =
+proc internalMonitorCb(handle: MonitorHandle,
+                       event: MonitorConnection) {.cdecl.} =
   if not gMonitorCb.isNil:
-    let c = connection.MonitorConnection
-    case c
-    of mcConnected, mcDisconnected:
-        discard
+    gMonitorCb(Monitor(handle: handle), event == mcConnected)
 
-    gMonitorCb(Monitor(handle: handle), c == mcConnected)
-
-proc internalJoystickCb(joy, connected: int32) {.cdecl.} =
+proc internalJoystickCb(joy: Joystick, event: MonitorConnection) {.cdecl.} =
   if not gJoystickCb.isNil:
-    gJoystickCb(joy, connected.bool)
+    gJoystickCb(joy.int32, event == mcConnected)
 
 proc initialize* =
   if hasInitialized:
@@ -957,15 +953,18 @@ proc setCallbacks(window: Window) =
   discard wrapper.setframebufferSizeCallback(window, framebufferSizeCb)
 
   mouseButtonCb = proc(
-      handle: WindowHandle, button, pressed, modKeys: int32) {.cdecl.} =
+      handle: WindowHandle, button: int32, action: KeyAction,
+      modKeys: int32) {.cdecl.} =
+    let pressed = action == kaDown
+
     # Buttons above 8 have no `MouseButton` value
     if button in MouseButton.low.int32..MouseButton.high.int32:
       if get(mouseButtonCb):
-        cb(win, MouseButton(button), pressed.bool, initModifierKeySet(modKeys))
+        cb(win, MouseButton(button), pressed, initModifierKeySet(modKeys))
 
     let win = gWindowTable.getOrDefault(handle)
     if not win.isNil and not win.mouseButtonRawCb.isNil:
-      win.mouseButtonRawCb(win, button.int, pressed.bool,
+      win.mouseButtonRawCb(win, button.int, pressed,
                            initModifierKeySet(modKeys))
   discard wrapper.setMouseButtonCallback(window, mouseButtonCb)
 
@@ -985,10 +984,10 @@ proc setCallbacks(window: Window) =
   discard wrapper.setScrollCallback(window, scrollCb)
 
   keyCb = proc(
-      handle: WindowHandle, key, scanCode, action, modKeys: int32) {.cdecl.} =
+      handle: WindowHandle, key: Key, scanCode: int32, action: KeyAction,
+      modKeys: int32) {.cdecl.} =
     if get(keyCb):
-      cb(win, Key(key), scanCode, action.KeyAction,
-        initModifierKeySet(modKeys))
+      cb(win, key, scanCode, action, initModifierKeySet(modKeys))
   discard wrapper.setKeyCallback(window, keyCb)
 
   charCb = proc(handle: WindowHandle, codePoint: cuint) {.cdecl.} =

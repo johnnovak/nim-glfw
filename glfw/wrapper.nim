@@ -538,13 +538,16 @@ type
   Charfun*        = proc (a2: Window; a3: cuint) {.cdecl.}
   Charmodsfun*    = proc (a2: Window; a3: cuint; a4: int32) {.cdecl.}
   Dropfun*        = proc (a2: Window; a3: int32; a4: cstringArray) {.cdecl.}
-  Monitorfun*     = proc (a2: Monitor; a3: int32) {.cdecl.}
-  Joystickfun*    = proc (a2: int32; a3: int32) {.cdecl.}
+  Monitorfun*     = proc (a2: Monitor; a3: MonitorConnection) {.cdecl.}
+  Joystickfun*    = proc (a2: Joystick; a3: MonitorConnection) {.cdecl.}
 
-  Mousebuttonfun* = proc (a2: Window; a3: int32; a4: int32;
+  # The button is an `int32` because with `UnlimitedMouseButtons` on, it can be
+  # above 8, which has no `MouseButton` value. The last argument of both procs
+  # is a bitmask of `ModifierKey` values.
+  Mousebuttonfun* = proc (a2: Window; a3: int32; a4: KeyAction;
                           a5: int32) {.cdecl.}
 
-  Keyfun*  = proc (a2: Window; a3: int32; a4: int32; a5: int32;
+  Keyfun*  = proc (a2: Window; a3: Key; a4: int32; a5: KeyAction;
                    a6: int32) {.cdecl.}
 
 import std/macros
@@ -586,7 +589,7 @@ macro generateProcs() =
     # ------------------------------------------------------------------------
     # Monitor handling
     # ------------------------------------------------------------------------
-    proc getMonitors*(count: ptr int32): Monitor
+    proc getMonitors*(count: ptr int32): ptr Monitor
     proc getPrimaryMonitor*(): Monitor
     proc getMonitorPos*(monitor: Monitor; xpos: ptr int32; ypos: ptr int32)
 
@@ -808,3 +811,96 @@ macro generateProcs() =
   renameProcs(result)
 
 generateProcs()
+
+# ----------------------------------------------------------------------------
+# Typed overloads
+# ----------------------------------------------------------------------------
+# GLFW takes all enum arguments as plain ints, and Nim doesn't convert enums to
+# integers implicitly. These overloads accept the enums directly; the `int32`
+# versions above are still there for raw values.
+
+type
+  InitHintValue* = AnglePlatformType | PlatformHint | WaylandHint
+
+  WindowHintValue* = ClientApi | ContextCreationApi | ContextReleaseBehavior |
+                     ContextRobustness | OpenglProfile
+
+{.push inline.}
+
+# Initialisation
+proc initHint*(hint: InitHint, value: int32) =
+  initHint(hint.int32, value)
+
+proc initHint*(hint: InitHint, value: InitHintValue) =
+  initHint(hint.int32, value.int32)
+
+proc platformSupported*(platform: PlatformHint): int32 =
+  platformSupported(platform.int32)
+
+# Window handling
+proc windowHint*(hint: Hint, value: int32) =
+  windowHint(hint.int32, value)
+
+proc windowHint*(hint: Hint, value: WindowHintValue) =
+  windowHint(hint.int32, value.int32)
+
+proc windowHintString*(hint: Hint, value: cstring) =
+  windowHintString(hint.int32, value)
+
+proc getWindowAttrib*(window: Window, attrib: Hint): int32 =
+  getWindowAttrib(window, attrib.int32)
+
+proc setWindowAttrib*(window: Window, attrib: Hint, value: int32) =
+  setWindowAttrib(window, attrib.int32, value)
+
+# Input handling
+proc setInputMode*(window: Window, mode: int32, value: CursorMode) =
+  setInputMode(window, mode, value.int32)
+
+proc getKeyName*(key: Key, scancode: int32): cstring =
+  getKeyName(key.int32, scancode)
+
+proc getKeyScancode*(key: Key): int32 =
+  getKeyScancode(key.int32)
+
+proc getKey*(window: Window, key: Key): int32 =
+  getKey(window, key.int32)
+
+proc getMouseButton*(window: Window, button: MouseButton): int32 =
+  getMouseButton(window, button.int32)
+
+# Joystick functions
+proc joystickPresent*(joy: Joystick): int32 =
+  joystickPresent(joy.int32)
+
+proc getJoystickAxes*(joy: Joystick, count: ptr int32): ptr cfloat =
+  getJoystickAxes(joy.int32, count)
+
+proc getJoystickButtons*(joy: Joystick, count: ptr int32): ptr uint8 =
+  getJoystickButtons(joy.int32, count)
+
+proc getJoystickHats*(jid: Joystick, count: ptr int32): ptr uint8 =
+  getJoystickHats(jid.int32, count)
+
+proc getJoystickName*(joy: Joystick): cstring =
+  getJoystickName(joy.int32)
+
+proc getJoystickGUID*(jid: Joystick): cstring =
+  getJoystickGUID(jid.int32)
+
+proc setJoystickUserPointer*(jid: Joystick, pointerr: pointer) =
+  setJoystickUserPointer(jid.int32, pointerr)
+
+proc getJoystickUserPointer*(jid: Joystick): pointer =
+  getJoystickUserPointer(jid.int32)
+
+proc joystickIsGamepad*(jid: Joystick): int32 =
+  joystickIsGamepad(jid.int32)
+
+proc getGamepadName*(jid: Joystick): cstring =
+  getGamepadName(jid.int32)
+
+proc getGamepadState*(jid: Joystick, state: ptr GamepadState): int32 =
+  getGamepadState(jid.int32, state)
+
+{.pop.}
