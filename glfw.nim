@@ -751,11 +751,11 @@ proc setHints(c: SomeOpenglWindowConfigType) =
         h(hint, field.get(wrapper.DontCare))
 
       t(wrapper.hRedBits,     v.r)
-      t(wrapper.hGreenBits,   v.r)
-      t(wrapper.hBlueBits,    v.r)
-      t(wrapper.hAlphaBits,   v.r)
-      t(wrapper.hDepthBits,   v.r)
-      t(wrapper.hStencilBits, v.r)
+      t(wrapper.hGreenBits,   v.g)
+      t(wrapper.hBlueBits,    v.b)
+      t(wrapper.hAlphaBits,   v.a)
+      t(wrapper.hDepthBits,   v.depth)
+      t(wrapper.hStencilBits, v.stencil)
 
     elif k == "accumBufferBits":
       template t(hint: Hint, field: untyped) =
