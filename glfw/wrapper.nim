@@ -501,11 +501,13 @@ type
 
   VideoMode* = ptr VideoModeObj
 
-  GammaRamp* {.bycopy.} = ptr object
+  GammaRampObj* {.bycopy.} = object
     red*:   ptr uint16
     green*: ptr uint16
     blue*:  ptr uint16
     size*:  cuint
+
+  GammaRamp* = ptr GammaRampObj
 
   IconImageObj* {.bycopy.} = object
     width*:  int32

@@ -321,14 +321,33 @@ proc `gamma=`*(m: Monitor, gamma: float32) =
   wrapper.setGamma(m, gamma.cfloat)
 
 type
-  GammaRamp* = tuple[r,g,b: seq[uint16], size: int32]
-  GammaRampPtr* = ptr GammaRamp
+  GammaRamp* = tuple[r,g,b: seq[uint16]]
 
 proc `gammaRamp=`*(m: Monitor, ramp: GammaRamp) =
-  wrapper.setGammaRamp(m, cast[wrapper.GammaRamp](ramp.unsafeAddr))
+  let size = ramp.r.len
 
-proc gammaRamp*(m: Monitor): GammaRampPtr =
-  cast[GammaRampPtr](wrapper.getGammaRamp(m).failIf(nil))
+  fail(getInvalidValue,
+       "Gamma ramp channels must be non-empty and equally long",
+       iff = size == 0 or ramp.g.len != size or ramp.b.len != size)
+
+  # GLFW copies the data before returning
+  var r = wrapper.GammaRampObj(
+    red:   ramp.r[0].unsafeAddr,
+    green: ramp.g[0].unsafeAddr,
+    blue:  ramp.b[0].unsafeAddr,
+    size:  size.cuint
+  )
+  wrapper.setGammaRamp(m, r.addr)
+
+proc gammaRamp*(m: Monitor): GammaRamp =
+  let ramp = wrapper.getGammaRamp(m).failIf(nil)
+
+  proc toSeq(channel: ptr uint16): seq[uint16] =
+    let values = cast[ptr UncheckedArray[uint16]](channel)
+    for i in 0..<ramp.size.int:
+      result.add(values[i])
+
+  (r: ramp.red.toSeq, g: ramp.green.toSeq, b: ramp.blue.toSeq)
 
 const NoMonitor* = Monitor()
 
