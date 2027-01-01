@@ -4,6 +4,9 @@ from std/unicode import Rune
 
 import glfw/wrapper
 
+export options
+export unicode.Rune
+
 export wrapper.ContextCreationApi
 export wrapper.ContextReleaseBehavior
 export wrapper.ContextRobustness
