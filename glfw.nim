@@ -929,8 +929,10 @@ proc setCallbacks(window: Window) =
 
   mouseButtonCb = proc(
       handle: WindowHandle, button, pressed, modKeys: int32) {.cdecl.} =
-    if get(mouseButtonCb):
-      cb(win, MouseButton(button), pressed.bool, initModifierKeySet(modKeys))
+    # Buttons above 8 have no `MouseButton` value
+    if button in MouseButton.low.int32..MouseButton.high.int32:
+      if get(mouseButtonCb):
+        cb(win, MouseButton(button), pressed.bool, initModifierKeySet(modKeys))
   discard wrapper.setMouseButtonCallback(window, mouseButtonCb)
 
   cursorPositionCb = proc(handle: WindowHandle, x, y: cdouble) {.cdecl.} =
