@@ -633,7 +633,6 @@ type
     stereo*:                 bool
     srgbCapableFramebuffer*: bool
     doubleBuffer*:           bool
-    openglVersion*:          bool
     makeContextCurrent*:     bool
 
     bits*:                   tuple[r, g, b, a, stencil, depth: Option[int32]]
@@ -877,8 +876,103 @@ proc currentContext*(): Window =
     newWindow(handle)
 
 
-# XXX: the template below breaks if 'c' is typed as 'SomeOpenglWindowConfigType'
-proc newWindow*(c = DefaultOpenglWindowConfig): Window =
+proc setCallbacks(window: Window) =
+  template get(f: untyped): bool {.dirty.} =
+    var win {.inject.} = gWindowTable.getOrDefault(handle)
+    var cb {.inject.} = if not win.isNil: win.f else: nil
+    not cb.isNil
+
+  windowPositionCb = proc(handle: WindowHandle, x, y: int32) {.cdecl.} =
+    if get(windowPositionCb):
+      cb(win, (x: x, y: y))
+  discard wrapper.setWindowPosCallback(window, windowPositionCb)
+
+  windowSizeCb = proc(handle: WindowHandle, w, h: int32) {.cdecl.} =
+    if get(windowSizeCb):
+      cb(win, (w, h))
+  discard wrapper.setWindowSizeCallback(window, windowSizeCb)
+
+  windowCloseCb = proc(handle: WindowHandle) {.cdecl.} =
+    if get(windowCloseCb):
+      cb(win)
+  discard wrapper.setWindowCloseCallback(window, windowCloseCb)
+
+  windowRefreshCb = proc(handle: WindowHandle) {.cdecl.} =
+    if get(windowRefreshCb):
+      cb(win)
+  discard wrapper.setWindowRefreshCallback(window, windowRefreshCb)
+
+  windowFocusCb = proc(handle: WindowHandle, focus: int32) {.cdecl.} =
+    if get(windowFocusCb):
+      cb(win, focus.bool)
+  discard wrapper.setWindowFocusCallback(window, windowFocusCb)
+
+  windowMaximizeCb = proc(handle: WindowHandle, maximize: int32) {.cdecl.} =
+    if get(windowMaximizeCb):
+      cb(win, maximize.bool)
+  discard wrapper.setWindowMaximizeCallback(window, windowMaximizeCb)
+
+  windowIconifyCb = proc(handle: WindowHandle, iconify: int32) {.cdecl.} =
+    if get(windowIconifyCb):
+      cb(win, iconify.bool)
+  discard wrapper.setWindowIconifyCallback(window, windowIconifyCb)
+
+  windowContentScaleCb = proc(handle: WindowHandle, xscale, yscale: cfloat) {.cdecl.} =
+    if get(windowContentScaleCb):
+      cb(win, xscale.float, yscale.float)
+  discard wrapper.setWindowContentScaleCallback(window, windowContentScaleCb)
+
+  framebufferSizeCb = proc(handle: WindowHandle, w, h: int32) {.cdecl.} =
+    if get(framebufferSizeCb):
+      cb(win, (w, h))
+  discard wrapper.setframebufferSizeCallback(window, framebufferSizeCb)
+
+  mouseButtonCb = proc(
+      handle: WindowHandle, button, pressed, modKeys: int32) {.cdecl.} =
+    if get(mouseButtonCb):
+      cb(win, MouseButton(button), pressed.bool, initModifierKeySet(modKeys))
+  discard wrapper.setMouseButtonCallback(window, mouseButtonCb)
+
+  cursorPositionCb = proc(handle: WindowHandle, x, y: cdouble) {.cdecl.} =
+    if get(cursorPositionCb):
+      cb(win, (x.float64, y.float64))
+  discard wrapper.setCursorPosCallback(window, cursorPositionCb)
+
+  cursorEnterCb = proc(handle: WindowHandle, entered: int32) {.cdecl.} =
+    if get(cursorEnterCb):
+      cb(win, entered.bool)
+  discard wrapper.setCursorEnterCallback(window, cursorEnterCb)
+
+  scrollCb = proc(handle: WindowHandle, xOffset, yOffset: cdouble) {.cdecl.} =
+    if get(scrollCb):
+      cb(win, (x: xOffset.float64, y: yOffset.float64))
+  discard wrapper.setScrollCallback(window, scrollCb)
+
+  keyCb = proc(
+      handle: WindowHandle, key, scanCode, action, modKeys: int32) {.cdecl.} =
+    if get(keyCb):
+      cb(win, Key(key), scanCode, action.KeyAction,
+        initModifierKeySet(modKeys))
+  discard wrapper.setKeyCallback(window, keyCb)
+
+  charCb = proc(handle: WindowHandle, codePoint: cuint) {.cdecl.} =
+    if get(charCb):
+      cb(win, codePoint.Rune)
+  discard wrapper.setCharCallback(window, charCb)
+
+  charModsCb = proc(
+      handle: WindowHandle, codePoint: cuint, modKeys: int32) {.cdecl.} =
+    if get(charModsCb):
+      cb(win, codePoint.Rune, initModifierKeySet(modKeys))
+  discard wrapper.setCharModsCallback(window, charModsCb)
+
+  dropCb = proc(
+      handle: WindowHandle, count: int32, paths: cstringArray) {.cdecl.} =
+    if get(dropCb):
+      cb(win, initPathDropInfo(paths, count))
+  discard wrapper.setDropCallback(window, dropCb)
+
+proc createWindow(c: SomeOpenglWindowConfigType): Window =
   new(result)
 
   setHints(c)
@@ -896,103 +990,16 @@ proc newWindow*(c = DefaultOpenglWindowConfig): Window =
   if c.makeContextCurrent:
     result.makeContextCurrent()
 
-  template get(f: untyped): bool {.dirty.} =
-    var win {.inject.} = gWindowTable.getOrDefault(handle)
-    var cb {.inject.} = if not win.isNil: win.f else: nil
-    not cb.isNil
-
-  windowPositionCb = proc(handle: WindowHandle, x, y: int32) {.cdecl.} =
-    if get(windowPositionCb):
-      cb(win, (x: x, y: y))
-  discard wrapper.setWindowPosCallback(result, windowPositionCb)
-
-  windowSizeCb = proc(handle: WindowHandle, w, h: int32) {.cdecl.} =
-    if get(windowSizeCb):
-      cb(win, (w, h))
-  discard wrapper.setWindowSizeCallback(result, windowSizeCb)
-
-  windowCloseCb = proc(handle: WindowHandle) {.cdecl.} =
-    if get(windowCloseCb):
-      cb(win)
-  discard wrapper.setWindowCloseCallback(result, windowCloseCb)
-
-  windowRefreshCb = proc(handle: WindowHandle) {.cdecl.} =
-    if get(windowRefreshCb):
-      cb(win)
-  discard wrapper.setWindowRefreshCallback(result, windowRefreshCb)
-
-  windowFocusCb = proc(handle: WindowHandle, focus: int32) {.cdecl.} =
-    if get(windowFocusCb):
-      cb(win, focus.bool)
-  discard wrapper.setWindowFocusCallback(result, windowFocusCb)
-
-  windowMaximizeCb = proc(handle: WindowHandle, maximize: int32) {.cdecl.} =
-    if get(windowMaximizeCb):
-      cb(win, maximize.bool)
-  discard wrapper.setWindowMaximizeCallback(result, windowMaximizeCb)
-
-  windowIconifyCb = proc(handle: WindowHandle, iconify: int32) {.cdecl.} =
-    if get(windowIconifyCb):
-      cb(win, iconify.bool)
-  discard wrapper.setWindowIconifyCallback(result, windowIconifyCb)
-
-  windowContentScaleCb = proc(handle: WindowHandle, xscale, yscale: cfloat) {.cdecl.} =
-    if get(windowContentScaleCb):
-      cb(win, xscale.float, yscale.float)
-  discard wrapper.setWindowContentScaleCallback(result, windowContentScaleCb)
-
-  framebufferSizeCb = proc(handle: WindowHandle, w, h: int32) {.cdecl.} =
-    if get(framebufferSizeCb):
-      cb(win, (w, h))
-  discard wrapper.setframebufferSizeCallback(result, framebufferSizeCb)
-
-  mouseButtonCb = proc(
-      handle: WindowHandle, button, pressed, modKeys: int32) {.cdecl.} =
-    if get(mouseButtonCb):
-      cb(win, MouseButton(button), pressed.bool, initModifierKeySet(modKeys))
-  discard wrapper.setMouseButtonCallback(result, mouseButtonCb)
-
-  cursorPositionCb = proc(handle: WindowHandle, x, y: cdouble) {.cdecl.} =
-    if get(cursorPositionCb):
-      cb(win, (x.float64, y.float64))
-  discard wrapper.setCursorPosCallback(result, cursorPositionCb)
-
-  cursorEnterCb = proc(handle: WindowHandle, entered: int32) {.cdecl.} =
-    if get(cursorEnterCb):
-      cb(win, entered.bool)
-  discard wrapper.setCursorEnterCallback(result, cursorEnterCb)
-
-  scrollCb = proc(handle: WindowHandle, xOffset, yOffset: cdouble) {.cdecl.} =
-    if get(scrollCb):
-      cb(win, (x: xOffset.float64, y: yOffset.float64))
-  discard wrapper.setScrollCallback(result, scrollCb)
-
-  keyCb = proc(
-      handle: WindowHandle, key, scanCode, action, modKeys: int32) {.cdecl.} =
-    if get(keyCb):
-      cb(win, Key(key), scanCode, action.KeyAction,
-        initModifierKeySet(modKeys))
-  discard wrapper.setKeyCallback(result, keyCb)
-
-  charCb = proc(handle: WindowHandle, codePoint: cuint) {.cdecl.} =
-    if get(charCb):
-      cb(win, codePoint.Rune)
-  discard wrapper.setCharCallback(result, charCb)
-
-  charModsCb = proc(
-      handle: WindowHandle, codePoint: cuint, modKeys: int32) {.cdecl.} =
-    if get(charModsCb):
-      cb(win, codePoint.Rune, initModifierKeySet(modKeys))
-  discard wrapper.setCharModsCallback(result, charModsCb)
-
-  dropCb = proc(
-      handle: WindowHandle, count: int32, paths: cstringArray) {.cdecl.} =
-    if get(dropCb):
-      cb(win, initPathDropInfo(paths, count))
-  discard wrapper.setDropCallback(result, dropCb)
+  setCallbacks(result)
 
   if c.iconified:
     result.iconify()
+
+proc newWindow*(c: OpenglWindowConfig = DefaultOpenglWindowConfig): Window =
+  createWindow(c)
+
+proc newWindow*(c: OpenglEsWindowConfig): Window =
+  createWindow(c)
 
 proc swapBuffers*(w: Window) =
   wrapper.swapBuffers(w)
